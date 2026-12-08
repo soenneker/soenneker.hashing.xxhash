@@ -46,6 +46,6 @@
 
     <ItemGroup>
         <PackageReference Include="Soenneker.Extensions.Spans.Readonly.Chars" Version="11.0.173" />
-        <PackageReference Include="System.IO.Hashing" Version="11.0.0" />
+        <PackageReference Include="System.IO.Hashing" Version="11.0.1" />
     </ItemGroup>
 </Project>
