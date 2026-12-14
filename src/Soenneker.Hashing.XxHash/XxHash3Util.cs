@@ -53,16 +53,7 @@ public static class XxHash3Util
     {
         ulong hash = HashToUInt64(value);
 
-        // Always produces 16 lowercase hex chars (big-endian nibble order)
-        return string.Create(16, hash, static (span, h) =>
-        {
-            for (var i = 15; i >= 0; i--)
-            {
-                var nibble = (int)(h & 0xFu);
-                span[i] = (char)(nibble < 10 ? '0' + nibble : 'a' + (nibble - 10));
-                h >>= 4;
-            }
-        });
+        return hash.ToString("x16", System.Globalization.CultureInfo.InvariantCulture);
     }
 
     /// <summary>
@@ -96,7 +87,7 @@ public static class XxHash3Util
         if (chars.IsEmpty)
             return seed == 0 ? HashToUInt64(ReadOnlySpan<byte>.Empty) : HashToUInt64(ReadOnlySpan<byte>.Empty, seed);
 
-        int byteCount = _utf8.GetByteCount(chars);
+        int byteCount = chars.Length <= _stackallocByteThreshold / 3 ? chars.Length * 3 : _utf8.GetByteCount(chars);
 
         if (byteCount <= _stackallocByteThreshold)
         {
@@ -211,27 +202,5 @@ public static class XxHash3Util
     /// <param name="value">The input characters to hash.</param>
     /// <returns>The computed 64-bit hash.</returns>
     [Pure]
-    public static ulong HashToUInt64(ReadOnlySpan<char> value)
-    {
-        int byteCount = _utf8.GetByteCount(value);
-
-        if (byteCount <= _stackallocByteThreshold)
-        {
-            Span<byte> buffer = stackalloc byte[byteCount];
-            _utf8.GetBytes(value, buffer);
-            return HashToUInt64(buffer);
-        }
-
-        byte[] rented = ArrayPool<byte>.Shared.Rent(byteCount);
-        try
-        {
-            Span<byte> span = rented.AsSpan(0, byteCount);
-            _utf8.GetBytes(value, span);
-            return HashToUInt64(span);
-        }
-        finally
-        {
-            ArrayPool<byte>.Shared.Return(rented);
-        }
-    }
+    public static ulong HashToUInt64(ReadOnlySpan<char> value) => HashCharsToUInt64(value);
 }
